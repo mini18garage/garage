@@ -1,9 +1,9 @@
-/* ===== The Garage: showroom theme ===== */
+* ===== The Garage: showroom theme ===== */
 :root {
   --bg: #0f1216; --panel: #181c22; --panel-2: #1f242c; --line: #2a303a;
   --text: #eef1f5; --muted: #98a2b0; --accent: #e8452c; --accent-ink: #fff;
   --glow: rgba(232, 69, 44, .14); --shadow: 0 10px 30px rgba(0, 0, 0, .45);
-  --radius: 14px;
+  --radius: 14px; --bar-h: calc(58px + env(safe-area-inset-top, 0px));
   --head: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
   --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -60,7 +60,7 @@ textarea { resize: vertical; }
 .pill.active b { background: rgba(0, 0, 0, .25); color: #fff; }
 
 /* Search + filters (sticky) */
-.controls { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 -18px; padding: 14px 18px 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
+.controls { position: sticky; top: var(--bar-h); z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 -18px; padding: 14px 18px 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
 .controls input { grid-column: 1 / -1; }
 .result-count { color: var(--muted); font-size: .85rem; margin: 10px 0 12px; letter-spacing: .03em; }
 
@@ -137,3 +137,31 @@ body.admin .grid { padding-bottom: 104px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===== Landing screen + top bar ===== */
+html { scroll-behavior: smooth; }
+#collection { scroll-margin-top: var(--bar-h); }
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 30; height: var(--bar-h); padding: env(safe-area-inset-top, 0px) max(18px, calc((100vw - 1200px) / 2 + 18px)) 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid transparent; transition: background .25s, border-color .25s; }
+.bar.scrolled { background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom-color: var(--line); }
+.bar-title { font: 700 1.5rem var(--head); text-transform: uppercase; letter-spacing: .05em; color: var(--text); text-decoration: none; opacity: 0; transition: opacity .25s; }
+.bar.scrolled .bar-title { opacity: 1; }
+.bar .btn { min-height: 36px; padding: 6px 14px; font-size: .85rem; }
+
+.hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; text-align: center; padding: calc(var(--bar-h) + 24px) 22px 90px; color: #fff; overflow: hidden;
+  background:
+    linear-gradient(to bottom, rgba(10, 13, 17, .55), rgba(10, 13, 17, .85)),
+    url("images/hero.jpg") center / cover no-repeat,
+    radial-gradient(700px 420px at 50% 105%, rgba(232, 69, 44, .55), transparent 70%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 26px),
+    #0b0e12; }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background: linear-gradient(to top, var(--bg), transparent); pointer-events: none; }
+.hero-inner { position: relative; z-index: 1; max-width: 760px; }
+.eyebrow { margin: 0 0 14px; font-size: .78rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+.hero h1 { font-size: clamp(3.6rem, 16vw, 8.5rem); line-height: .9; text-shadow: 0 6px 30px rgba(0, 0, 0, .5); }
+.hero h1::after { margin: 18px auto 0; width: 72px; }
+.hero .sub { margin: 18px 0 0; color: rgba(255, 255, 255, .82); font-size: clamp(.9rem, 3vw, 1.2rem); letter-spacing: .22em; }
+.hero-cta { margin-top: 32px; min-height: 48px; padding: 12px 28px; font-size: 1rem; text-decoration: none; display: inline-flex; align-items: center; }
+.scroll-hint { position: absolute; z-index: 2; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35); color: #fff; text-decoration: none; display: grid; place-items: center; font-size: 1.3rem; animation: bob 2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translate(-50%, 6px); } }
+@media (max-width: 480px) { .bar .btn { padding: 6px 11px; font-size: .8rem; } .bar-title { font-size: 1.25rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
