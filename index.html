@@ -11,11 +11,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div>
-      <h1>The Garage</h1>
-      <p class="sub">Our diecast collection</p>
-    </div>
+  <header class="bar" id="bar">
+    <a class="bar-title" href="#top">The Garage</a>
     <div class="top-actions">
       <button id="themeBtn" class="btn" type="button">Light mode</button>
       <button id="loginBtn" class="btn" type="button">Admin login</button>
@@ -23,7 +20,17 @@
     </div>
   </header>
 
-  <main>
+  <section class="hero" id="top">
+    <div class="hero-inner">
+      <p class="eyebrow">Private collection</p>
+      <h1>The Garage</h1>
+      <p class="sub">Our diecast collection</p>
+      <a class="btn btn-accent hero-cta" href="#collection">View the collection</a>
+    </div>
+    <a class="scroll-hint" href="#collection" aria-label="Scroll to the collection">&#8595;</a>
+  </section>
+
+  <main id="collection">
     <section class="stats" aria-label="Collection stats">
       <div class="total"><strong id="totalCount">0</strong><span>cars</span></div>
       <div class="pills" id="brandPills"></div>
