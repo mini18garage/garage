@@ -22,7 +22,14 @@ const unique = (k) => [...new Set(cars.map((c) => c[k]).filter(Boolean))].sort()
 async function loadCars() {
   const { data, error } = await sb.from("cars").select("*").order("created_at", { ascending: false });
   if (error) { cars = []; showEmpty("Couldn't load cars: " + error.message); }
-  else cars = data;
+  else {
+    const prices = {};
+    if (isAdmin) {
+      const r = await sb.from("car_prices").select("*");
+      if (!r.error) r.data.forEach((p) => (prices[p.car_id] = p));
+    }
+    cars = data.map((c) => ({ ...c, price: prices[c.id]?.price ?? null, sale_price: prices[c.id]?.sale_price ?? null }));
+  }
   buildDropdowns();
   render();
 }
@@ -58,8 +65,8 @@ function matches(c) {
 function render() {
   const list = cars.filter(matches);
   $("#grid").innerHTML = list.map((c) => {
-    const sale = c.sale_price != null;
-    const price = sale ? `<s>${money(c.price)}</s><strong>${money(c.sale_price)}</strong>` : c.price != null ? `<strong>${money(c.price)}</strong>` : "";
+    const sale = isAdmin && c.sale_price != null;
+    const price = sale ? `<s>${money(c.price)}</s><strong>${money(c.sale_price)}</strong>` : isAdmin && c.price != null ? `<strong>${money(c.price)}</strong>` : "";
     return `<button type="button" class="card" data-id="${c.id}">
       <div class="ph">${img(c)}<span class="tag">${esc(c.scale || "")}</span></div>
       <div class="info"><div class="brand">${esc(c.brand)}</div><h3>${esc(c.name)}</h3>
@@ -79,7 +86,7 @@ function openCar(c) {
   $("#carDialog").innerHTML = `<div class="dlg-body">
     <button class="close" data-close aria-label="Close">×</button>
     <h2>${esc(c.name)}</h2>${img(c, "big")}
-    <dl class="specs">${spec("Brand", c.brand)}${spec("Make", c.make)}${spec("Model", c.model)}${spec("Color", c.color)}${spec("Scale", c.scale)}${spec("Condition", c.condition)}${spec("Year", c.year)}${spec("Storage", c.storage)}${spec("Price", money(c.price))}${c.sale_price != null ? spec("Sale price", money(c.sale_price)) : ""}</dl>
+    <dl class="specs">${spec("Brand", c.brand)}${spec("Make", c.make)}${spec("Model", c.model)}${spec("Color", c.color)}${spec("Scale", c.scale)}${spec("Condition", c.condition)}${spec("Year", c.year)}${spec("Storage", c.storage)}${isAdmin ? spec("Price", money(c.price)) + (c.sale_price != null ? spec("Sale price", money(c.sale_price)) : "") : ""}</dl>
     ${c.notes ? `<h3>The story</h3><p class="story">${esc(c.notes)}</p>` : ""}
     ${safeUrl(c.info_url) ? `<p><a class="btn" href="${esc(safeUrl(c.info_url))}" target="_blank" rel="noopener noreferrer">More info ↗</a></p>` : ""}
     ${isAdmin ? `<div class="actions"><button class="btn" id="editBtn" type="button">Edit</button><button class="btn btn-danger" id="delBtn" type="button">Delete</button></div>` : ""}
@@ -143,7 +150,8 @@ $("#carForm").onsubmit = async (e) => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
   const old = f.id ? cars.find((c) => c.id === f.id) : null;
-  const rec = { name: f.name.trim(), brand: txt(f.brand), make: txt(f.make), model: txt(f.model), color: txt(f.color), scale: f.scale, condition: f.condition, storage: txt(f.storage), year: num(f.year), price: num(f.price), sale_price: num(f.sale_price), notes: txt(f.notes), info_url: txt(f.info_url) };
+  const rec = { name: f.name.trim(), brand: txt(f.brand), make: txt(f.make), model: txt(f.model), color: txt(f.color), scale: f.scale, condition: f.condition, storage: txt(f.storage), year: num(f.year), notes: txt(f.notes), info_url: txt(f.info_url) };
+  const priceRec = { price: num(f.price), sale_price: num(f.sale_price) };
   $("#saveBtn").disabled = true; $("#formMsg").textContent = "Saving…";
   try {
     const file = $("#photo").files[0];
@@ -153,8 +161,12 @@ $("#carForm").onsubmit = async (e) => {
       if (error) throw error;
       rec.image_path = path;
     }
-    const { error } = f.id ? await sb.from("cars").update(rec).eq("id", f.id) : await sb.from("cars").insert(rec);
+    let carId = f.id, error;
+    if (f.id) ({ error } = await sb.from("cars").update(rec).eq("id", f.id));
+    else { const r = await sb.from("cars").insert(rec).select("id").single(); error = r.error; carId = r.data?.id; }
     if (error) throw error;
+    const pr = await sb.from("car_prices").upsert({ car_id: carId, ...priceRec });
+    if (pr.error) throw pr.error;
     if (file && old?.image_path) await sb.storage.from(BUCKET).remove([old.image_path]);
     $("#formDialog").close();
     await loadCars();
@@ -188,7 +200,7 @@ sb.auth.onAuthStateChange((_event, session) => {
   isAdmin = !!session;
   document.body.classList.toggle("admin", isAdmin);
   $("#loginBtn").hidden = isAdmin;
-  if (cars.length || $("#grid").innerHTML) render();
+  if (!SUPABASE_URL.startsWith("PASTE_")) setTimeout(loadCars, 0);
 });
 
 // ---------- Dialogs, search, theme ----------
@@ -211,4 +223,3 @@ let saved = "dark"; try { saved = localStorage.getItem("theme") || "dark"; } cat
 setTheme(saved);
 
 if (SUPABASE_URL.startsWith("PASTE_")) showEmpty("Setup needed: paste your Supabase URL and key at the top of app.js.");
-else loadCars();
