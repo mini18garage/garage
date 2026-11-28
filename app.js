@@ -1,4 +1,4 @@
-// ===== 1. PASTE YOUR SUPABASE DETAILS HERE (Project Settings -> API) =====
+// ========================================================================
 const SUPABASE_URL = "https://jooyteiuwxtelidlkzqy.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_3T8pnuutk2tXXanpQ6GVLA_7V_EfWs4";
 const BUCKET = "car-photos";
