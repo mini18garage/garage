@@ -4,6 +4,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_3T8pnuutk2tXXanpQ6GVLA_7V_EfWs4";
 const BUCKET = "car-photos";
 // ========================================================================
 
+
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -186,56 +187,23 @@ async function deleteCar(c) {
 }
 
 // ---------- Admin login ----------
-const ADMIN_EMAIL = "hari678@gmail.com";
-
-function updateAdminStatus(session) {
-  isAdmin =
-    session?.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-  document.body.classList.toggle("admin", isAdmin);
-  $("#loginBtn").hidden = isAdmin;
-  $("#logoutBtn").hidden = !isAdmin;
-  $("#addBtn").hidden = !isAdmin;
-
-  loadCars();
-}
-
-$("#loginBtn").onclick = () => {
-  $("#loginMsg").textContent = "";
-  $("#loginDialog").showModal();
-};
-
+$("#loginBtn").onclick = () => { $("#loginMsg").textContent = ""; $("#loginDialog").showModal(); };
 $("#loginForm").onsubmit = async (e) => {
   e.preventDefault();
-
   const f = Object.fromEntries(new FormData(e.target));
   $("#loginMsg").textContent = "Logging in…";
-
-  const { data, error } = await sb.auth.signInWithPassword({
-    email: f.email,
-    password: f.password
-  });
-
-  if (error) {
-    $("#loginMsg").textContent = "Login failed: " + error.message;
-    return;
-  }
-
-  if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-    await sb.auth.signOut();
-    $("#loginMsg").textContent = "This account is not authorized as admin.";
-    return;
-  }
-
-  e.target.reset();
-  $("#loginDialog").close();
+  const { error } = await sb.auth.signInWithPassword({ email: f.email, password: f.password });
+  if (error) $("#loginMsg").textContent = "Login failed: " + error.message;
+  else { e.target.reset(); $("#loginDialog").close(); }
 };
-
 $("#logoutBtn").onclick = () => sb.auth.signOut();
-
 sb.auth.onAuthStateChange((_event, session) => {
-  updateAdminStatus(session);
+  isAdmin = !!session;
+  document.body.classList.toggle("admin", isAdmin);
+  $("#loginBtn").hidden = isAdmin;
+  if (!SUPABASE_URL.startsWith("PASTE_")) setTimeout(loadCars, 0);
 });
+
 // ---------- Dialogs, search, theme ----------
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => {
   if (e.target === d || e.target.dataset.close !== undefined) d.close();
@@ -256,3 +224,9 @@ let saved = "dark"; try { saved = localStorage.getItem("theme") || "dark"; } cat
 setTheme(saved);
 
 if (SUPABASE_URL.startsWith("PASTE_")) showEmpty("Setup needed: paste your Supabase URL and key at the top of app.js.");
+
+// ---------- Top bar turns solid after the landing screen ----------
+const bar = $("#bar");
+const onScroll = () => bar.classList.toggle("scrolled", window.scrollY > 40);
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
