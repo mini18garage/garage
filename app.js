@@ -186,23 +186,56 @@ async function deleteCar(c) {
 }
 
 // ---------- Admin login ----------
-$("#loginBtn").onclick = () => { $("#loginMsg").textContent = ""; $("#loginDialog").showModal(); };
-$("#loginForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target));
-  $("#loginMsg").textContent = "Logging in…";
-  const { error } = await sb.auth.signInWithPassword({ email: f.email, password: f.password });
-  if (error) $("#loginMsg").textContent = "Login failed: " + error.message;
-  else { e.target.reset(); $("#loginDialog").close(); }
-};
-$("#logoutBtn").onclick = () => sb.auth.signOut();
-sb.auth.onAuthStateChange((_event, session) => {
-  isAdmin = !!session;
+const ADMIN_EMAIL = "hari678@gmail.com";
+
+function updateAdminStatus(session) {
+  isAdmin =
+    session?.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
   document.body.classList.toggle("admin", isAdmin);
   $("#loginBtn").hidden = isAdmin;
-  if (!SUPABASE_URL.startsWith("PASTE_")) setTimeout(loadCars, 0);
-});
+  $("#logoutBtn").hidden = !isAdmin;
+  $("#addBtn").hidden = !isAdmin;
 
+  loadCars();
+}
+
+$("#loginBtn").onclick = () => {
+  $("#loginMsg").textContent = "";
+  $("#loginDialog").showModal();
+};
+
+$("#loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+
+  const f = Object.fromEntries(new FormData(e.target));
+  $("#loginMsg").textContent = "Logging in…";
+
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: f.email,
+    password: f.password
+  });
+
+  if (error) {
+    $("#loginMsg").textContent = "Login failed: " + error.message;
+    return;
+  }
+
+  if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    await sb.auth.signOut();
+    $("#loginMsg").textContent = "This account is not authorized as admin.";
+    return;
+  }
+
+  e.target.reset();
+  $("#loginDialog").close();
+};
+
+$("#logoutBtn").onclick = () => sb.auth.signOut();
+
+sb.auth.onAuthStateChange((_event, session) => {
+  updateAdminStatus(session);
+});
 // ---------- Dialogs, search, theme ----------
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => {
   if (e.target === d || e.target.dataset.close !== undefined) d.close();
